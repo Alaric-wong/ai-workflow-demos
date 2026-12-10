@@ -1,0 +1,571 @@
+version: "0.7.0"
+kind: app
+app:
+  name: "简历批量筛选与触达助手"
+  description: "JD+候选人批次 → AI搜索策略+批量筛选评分 → 程序校验 → 话术批量生成 → 排序报告（发送由人工确认）"
+  icon: "📋"
+  icon_type: emoji
+  icon_background: "#E0F2FE"
+  mode: workflow
+  use_icon_as_answer_icon: false
+# dependencies 留空：模型插件请在你自己的 Dify 账号里先配好（见手册第 0 步），
+# 导入本文件后到各 LLM 节点里重新选一次你配好的模型即可。
+dependencies: []
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features: {}
+  graph:
+    nodes:
+      # ---------- 1. 开始节点（用户输入）----------
+      - id: start
+        type: custom
+        data:
+          type: start
+          title: "开始"
+          variables:
+            - label: "岗位JD"
+              variable: jd_text
+              type: paragraph
+              required: true
+            - label: "候选人批次（多段信息，用 =====候选人分隔===== 隔开）"
+              variable: candidates_batch
+              type: paragraph
+              required: true
+        position: {x: 40, y: 300}
+        positionAbsolute: {x: 40, y: 300}
+        sourcePosition: right
+        targetPosition: left
+        width: 244
+        height: 116
+
+      # ---------- 2. AI 搜索策略（LLM）----------
+      - id: llm_search
+        type: custom
+        data:
+          type: llm
+          title: "AI_搜索策略"
+          model:
+            provider: langgenius/openai_api_compatible/openai_api_compatible
+            name: deepseek-ai/DeepSeek-V3
+            mode: chat
+            completion_params:
+              temperature: 0.3
+          prompt_template:
+            - id: search-system
+              role: system
+              text: |
+                你是招聘渠道顾问。根据岗位 JD，制定在招聘平台（如 BOSS直聘）上主动搜索候选人的方案。
+
+                输出三部分，用纯文本分点写，不要输出 JSON：
+                1. 搜索关键词组合：给出 3~5 组主关键词（可交替使用），说明每组适合找到什么类型的候选人；
+                2. 筛选条件建议：学历、工作年限区间、期望职位方向、可接受的异地/薪资设置等；
+                3. 排除策略：哪些关键词或信号应排除（避免浪费沟通名额），以及翻到列表页后如何快速预判要不要细看。
+
+                要求：全部基于 JD 内容推理，不编造 JD 里没有的要求；建议要具体到可以直接在平台搜索框里执行。
+            - id: search-user
+              role: user
+              text: |
+                岗位JD：
+                {{#start.jd_text#}}
+
+                请输出搜索方案。
+          context:
+            enabled: false
+            variable_selector: []
+          vision:
+            enabled: false
+        position: {x: 340, y: 300}
+        positionAbsolute: {x: 340, y: 300}
+        sourcePosition: right
+        targetPosition: left
+        width: 244
+        height: 98
+
+      # ---------- 3. AI 批量筛选（LLM）----------
+      - id: llm_screen
+        type: custom
+        data:
+          type: llm
+          title: "AI_批量筛选"
+          model:
+            provider: langgenius/openai_api_compatible/openai_api_compatible
+            name: deepseek-ai/DeepSeek-V3
+            mode: chat
+            completion_params:
+              temperature: 0.2
+          prompt_template:
+            - id: screen-system
+              role: system
+              text: |
+                你是跨境电商公司的招聘筛选助手。下面是一批候选人的原始信息（用分隔符分开）。请对每一位候选人完成提取与评分，输出 JSON。
+
+                对每位候选人输出：
+                - name 姓名；education 最高学历（未注明填"未注明"）；years 工作年限（数字，未注明填 -1）
+                - skills 核心技能列表；highlights 亮点（最多 3 条，必须来自原文）
+                - concerns 顾虑（最多 3 条，必须是原文体现的真实问题，如空窗期、经验不符、期望薪资偏高；信息太少就写"信息不足，建议追问"）
+                - match_score 0-100 整数；verdict 三选一：推荐 / 待定 / 不推荐
+                - reasons 判定理由至少 2 条（引用 JD 具体要求与该候选人对比）
+                - suggested_action 建议动作一句话
+
+                分数段规则（verdict 必须与分数一致，程序会逐人校验）：
+                - match_score >= 70 → 推荐
+                - 40 <= match_score < 70 → 待定
+                - match_score < 40 → 不推荐
+
+                三条铁律（违反任何一条都算不合格）：
+                1. 只用候选人原文信息，不许推测编造；没写的填"未注明"或 -1。
+                2. 人数必须与批次中的分隔符数量一致：批次里有 N 个分隔符就是 N+1 位候选人，一位都不能多、不能少。
+                3. 逐人认真判断，不许给出雷同的分数和理由。
+
+                最后输出 batch_summary 统计，必须与 results 一致。
+
+                严格按以下 JSON 格式输出，不要输出 JSON 以外的内容：
+                {"results": [{"name": "", "education": "", "years": 0, "skills": [], "highlights": [], "concerns": [], "match_score": 0, "verdict": "推荐/待定/不推荐", "reasons": [], "suggested_action": ""}], "batch_summary": {"total": 0, "recommended": 0, "pending": 0, "rejected": 0}}
+            - id: screen-user
+              role: user
+              text: |
+                岗位JD：
+                {{#start.jd_text#}}
+
+                候选人批次（分隔符：=====候选人分隔=====）：
+                {{#start.candidates_batch#}}
+
+                请对每位候选人输出提取与评分结果。
+          context:
+            enabled: false
+            variable_selector: []
+          vision:
+            enabled: false
+        position: {x: 640, y: 300}
+        positionAbsolute: {x: 640, y: 300}
+        sourcePosition: right
+        targetPosition: left
+        width: 244
+        height: 98
+
+      # ---------- 4. 校验批量结果（代码节点）★核心 ----------
+      - id: code_validate
+        type: custom
+        data:
+          type: code
+          title: "校验批量结果"
+          code_language: python3
+          variables:
+            - variable: llm_output
+              value_selector: [llm_screen, text]
+            - variable: candidates_batch
+              value_selector: [start, candidates_batch]
+          code: |
+            import json
+            import re
+
+            SEP = "=====候选人分隔====="
+
+            def main(llm_output: str = "", candidates_batch: str = "") -> dict:
+                raw = llm_output or ""
+                # 剥掉可能存在的 markdown 代码块包裹
+                text = re.sub(r'^```(?:json)?\s*|\s*```$', '', raw.strip(), flags=re.MULTILINE).strip()
+
+                # 1. JSON 解析校验
+                try:
+                    data = json.loads(text)
+                except json.JSONDecodeError as e:
+                    return {"valid": "false", "error": "JSON 解析失败：" + str(e), "output": raw}
+
+                # 2. results 非空数组
+                results = data.get("results")
+                if not isinstance(results, list) or len(results) == 0:
+                    return {"valid": "false", "error": "results 必须是非空数组", "output": raw}
+
+                # 3. 人数与分隔符数量一致（防止 AI 漏判或合并候选人）
+                batch = candidates_batch or ""
+                expected = batch.count(SEP) + 1
+                if len(results) != expected:
+                    return {"valid": "false", "error": "候选人数量与分隔符不符：批次应有 " + str(expected) + " 位（分隔符 " + str(expected - 1) + " 个），实际输出 " + str(len(results)) + " 位", "output": raw}
+
+                # 4. 逐人校验
+                required = ["name", "education", "years", "skills", "highlights", "concerns",
+                            "match_score", "verdict", "reasons", "suggested_action"]
+                for i, r in enumerate(results, 1):
+                    if not isinstance(r, dict):
+                        return {"valid": "false", "error": "第 " + str(i) + " 位候选人不是对象", "output": raw}
+                    missing = [k for k in required if k not in r]
+                    if missing:
+                        return {"valid": "false", "error": "第 " + str(i) + " 位（" + str(r.get("name", "?")) + "）缺少字段：" + "、".join(missing), "output": raw}
+                    score = r.get("match_score")
+                    if isinstance(score, bool) or not isinstance(score, (int, float)) or not (0 <= score <= 100):
+                        return {"valid": "false", "error": "第 " + str(i) + " 位（" + str(r.get("name", "?")) + "）match_score 必须是 0-100 的数字", "output": raw}
+                    verdict = r.get("verdict")
+                    if verdict not in ("推荐", "待定", "不推荐"):
+                        return {"valid": "false", "error": "第 " + str(i) + " 位（" + str(r.get("name", "?")) + "）verdict 必须是：推荐 / 待定 / 不推荐", "output": raw}
+                    expected_v = "推荐" if score >= 70 else ("待定" if score >= 40 else "不推荐")
+                    if verdict != expected_v:
+                        return {"valid": "false", "error": "第 " + str(i) + " 位（" + str(r.get("name", "?")) + "）verdict 与分数不一致：match_score=" + str(score) + " 应判定为「" + expected_v + "」", "output": raw}
+                    reasons = r.get("reasons")
+                    if not isinstance(reasons, list) or len(reasons) < 2:
+                        return {"valid": "false", "error": "第 " + str(i) + " 位（" + str(r.get("name", "?")) + "）reasons 判定理由至少 2 条", "output": raw}
+                    years = r.get("years")
+                    if isinstance(years, bool) or not isinstance(years, (int, float)) or years < -1:
+                        return {"valid": "false", "error": "第 " + str(i) + " 位（" + str(r.get("name", "?")) + "）years 必须是数字（未注明填 -1）", "output": raw}
+
+                # 5. batch_summary 统计核对
+                summary = data.get("batch_summary")
+                if not isinstance(summary, dict):
+                    return {"valid": "false", "error": "缺少 batch_summary 统计", "output": raw}
+                counts = {"推荐": 0, "待定": 0, "不推荐": 0}
+                for r in results:
+                    counts[r["verdict"]] += 1
+                if summary.get("total") != len(results) or summary.get("recommended") != counts["推荐"] or summary.get("pending") != counts["待定"] or summary.get("rejected") != counts["不推荐"]:
+                    return {"valid": "false", "error": "batch_summary 统计与实际结果不符：实际 推荐" + str(counts["推荐"]) + "/待定" + str(counts["待定"]) + "/不推荐" + str(counts["不推荐"]), "output": raw}
+
+                return {"valid": "true", "error": "", "output": raw}
+          outputs:
+            valid:
+              type: string
+              children: null
+            error:
+              type: string
+              children: null
+            output:
+              type: string
+              children: null
+        position: {x: 940, y: 300}
+        positionAbsolute: {x: 940, y: 300}
+        sourcePosition: right
+        targetPosition: left
+        width: 244
+        height: 110
+
+      # ---------- 5. 校验结果判断（IF/ELSE）----------
+      - id: validate_gate
+        type: custom
+        data:
+          type: if-else
+          title: "校验判断"
+          cases:
+            - id: case_valid
+              case_id: case_valid
+              logical_operator: and
+              conditions:
+                - id: cond_valid
+                  variable_selector: [code_validate, valid]
+                  comparison_operator: is
+                  value: "true"
+                  varType: string
+          # 未命中 = 校验失败，走重试
+        position: {x: 1240, y: 300}
+        positionAbsolute: {x: 1240, y: 300}
+        sourcePosition: right
+        targetPosition: left
+        width: 244
+        height: 100
+
+      # ---------- 6. AI 话术生成（LLM，通过分支）----------
+      - id: llm_greeting
+        type: custom
+        data:
+          type: llm
+          title: "AI_话术生成"
+          model:
+            provider: langgenius/openai_api_compatible/openai_api_compatible
+            name: deepseek-ai/DeepSeek-V3
+            mode: chat
+            completion_params:
+              temperature: 0.7
+          prompt_template:
+            - id: greeting-system
+              role: system
+              text: |
+                你是招聘专员助理。下面是一批候选人的筛选结果（JSON）。请为"推荐"的候选人起草打招呼语，为"待定"的候选人设计一条打招呼时先追问的问题；"不推荐"的跳过，不输出条目。
+
+                规则：
+                1. 打招呼语 50~120 字，口语化、真诚，不用"尊敬的"这类套话；必须具体引用该候选人 highlights 里的 1 个亮点；一句话说明岗位匹配点，结尾邀请沟通；不许编造简历里没有的信息。
+                2. 待定候选人的 follow_up：设计一条对方一回答就能消除顾虑的追问（针对 concerns 设计），greeting 填空字符串。
+                3. 每个条目的 name 必须与筛选结果里的姓名完全一致，方便程序挂接。
+
+                严格按以下 JSON 格式输出，不要输出 JSON 以外的内容：
+                {"greetings": [{"name": "姓名", "greeting": "打招呼语或空字符串", "follow_up": "追问问题或空字符串"}], "channel_note": "生成完毕，请人工确认后发送"}
+            - id: greeting-user
+              role: user
+              text: |
+                筛选结果：
+                {{#code_validate.output#}}
+
+                岗位JD：
+                {{#start.jd_text#}}
+
+                请输出话术结果。
+          context:
+            enabled: false
+            variable_selector: []
+          vision:
+            enabled: false
+        position: {x: 1540, y: 180}
+        positionAbsolute: {x: 1540, y: 180}
+        sourcePosition: right
+        targetPosition: left
+        width: 244
+        height: 98
+
+      # ---------- 7. 失败重试 LLM（失败分支）----------
+      - id: llm_retry
+        type: custom
+        data:
+          type: llm
+          title: "AI_重出一版"
+          model:
+            provider: langgenius/openai_api_compatible/openai_api_compatible
+            name: deepseek-ai/DeepSeek-V3
+            mode: chat
+            completion_params:
+              temperature: 0.3
+          prompt_template:
+            - id: retry-system
+              role: system
+              text: |
+                你上一次的批量筛选输出未通过程序校验。请严格按照要求的 JSON 格式重新输出，不要输出 JSON 以外的内容。
+                校验错误：{{#code_validate.error#}}
+                你上一次的输出：{{#code_validate.output#}}
+                请针对上述问题修正后，重新输出完整 JSON（含 results 数组与 batch_summary）。
+            - id: retry-user
+              role: user
+              text: "请重新输出。"
+          context:
+            enabled: false
+            variable_selector: []
+          vision:
+            enabled: false
+        position: {x: 1540, y: 460}
+        positionAbsolute: {x: 1540, y: 460}
+        sourcePosition: right
+        targetPosition: left
+        width: 244
+        height: 98
+
+      # ---------- 8. 分支合并（代码节点）----------
+      # 两条分支只有一条会执行；此节点把"实际产生输出"的那条接住，统一交给下游
+      - id: merge_branch
+        type: custom
+        data:
+          type: code
+          title: "分支合并"
+          code_language: python3
+          variables:
+            - variable: greeting_out
+              value_selector: [llm_greeting, text]
+            - variable: retry_out
+              value_selector: [llm_retry, text]
+          code: |
+            def main(greeting_out=None, retry_out=None) -> dict:
+                return {"greeting_json": greeting_out or "", "retry_screening": retry_out or ""}
+          outputs:
+            greeting_json:
+              type: string
+              children: null
+            retry_screening:
+              type: string
+              children: null
+        position: {x: 1840, y: 300}
+        positionAbsolute: {x: 1840, y: 300}
+        sourcePosition: right
+        targetPosition: left
+        width: 244
+        height: 100
+
+      # ---------- 9. 整理批次报告（代码节点）----------
+      # 排序 + 话术挂接 + 统计；重试分支的结果会标注"未经最终校验"
+      - id: code_aggregate
+        type: custom
+        data:
+          type: code
+          title: "整理批次报告"
+          code_language: python3
+          variables:
+            - variable: screening_output
+              value_selector: [code_validate, output]
+            - variable: greeting_json
+              value_selector: [merge_branch, greeting_json]
+            - variable: retry_screening
+              value_selector: [merge_branch, retry_screening]
+            - variable: search_text
+              value_selector: [llm_search, text]
+          code: |
+            import json
+            import re
+
+            def main(screening_output=None, greeting_json=None, retry_screening=None, search_text=None) -> dict:
+                def strip_fence(s):
+                    return re.sub(r'^```(?:json)?\s*|\s*```$', '', str(s or "").strip(), flags=re.MULTILINE).strip()
+
+                note_lines = []
+                source_text = strip_fence(screening_output)
+                if strip_fence(retry_screening):
+                    source_text = strip_fence(retry_screening)
+                    note_lines.append("本结果来自重试分支，未经过最终程序校验，请人工复核")
+
+                try:
+                    data = json.loads(source_text)
+                    results = data.get("results", [])
+                except Exception:
+                    return {"batch_report": "筛选结果解析失败，请查看原始输出。\n\n" + (source_text or "")[:2000], "result_json": source_text or ""}
+
+                # 话术挂接（按姓名匹配）
+                greetings = {}
+                g_text = strip_fence(greeting_json)
+                if g_text:
+                    try:
+                        gdata = json.loads(g_text)
+                        for item in gdata.get("greetings", []):
+                            name = str(item.get("name", "")).strip()
+                            if name:
+                                greetings[name] = item
+                    except Exception:
+                        note_lines.append("话术生成输出格式异常，请人工根据筛选结果撰写话术")
+
+                # 匹配分降序排序
+                results.sort(key=lambda r: r.get("match_score", 0), reverse=True)
+
+                s = data.get("batch_summary", {})
+                lines = []
+                lines.append("＝＝候选人批次筛选报告＝＝")
+                lines.append("批次概况：共 " + str(s.get("total", len(results))) + " 人 | 推荐 " + str(s.get("recommended", 0)) + " | 待定 " + str(s.get("pending", 0)) + " | 不推荐 " + str(s.get("rejected", 0)))
+                lines.append("")
+                for i, r in enumerate(results, 1):
+                    name = str(r.get("name", "未注明"))
+                    years = r.get("years")
+                    years_txt = str(years) + " 年" if years != -1 else "未注明"
+                    lines.append("【第 " + str(i) + " 位】" + name + " | 匹配分 " + str(r.get("match_score")) + " | " + str(r.get("verdict")))
+                    lines.append("  学历：" + str(r.get("education", "未注明")) + " | 年限：" + years_txt)
+                    lines.append("  理由：" + "；".join(str(x) for x in r.get("reasons", [])))
+                    if r.get("concerns"):
+                        lines.append("  顾虑：" + "；".join(str(x) for x in r.get("concerns")))
+                    lines.append("  建议动作：" + str(r.get("suggested_action", "")))
+                    g = greetings.get(name)
+                    if g and str(r.get("verdict")) == "推荐" and g.get("greeting"):
+                        lines.append("  打招呼话术（人工确认后发送）：" + str(g.get("greeting")))
+                    if g and g.get("follow_up"):
+                        lines.append("  建议追问：" + str(g.get("follow_up")))
+                    lines.append("")
+
+                if search_text and str(search_text).strip():
+                    lines.append("＝＝平台搜索策略（用于继续找人）＝＝")
+                    lines.append(str(search_text).strip())
+                    lines.append("")
+                if note_lines:
+                    lines.append("＝＝系统提示＝＝")
+                    for n in note_lines:
+                        lines.append("- " + n)
+
+                report = "\n".join(lines)
+                glist = []
+                for k, v in greetings.items():
+                    glist.append({"name": k, "greeting": v.get("greeting", ""), "follow_up": v.get("follow_up", "")})
+                result = {"sorted_results": results, "greetings": glist, "notes": note_lines}
+                return {"batch_report": report, "result_json": json.dumps(result, ensure_ascii=False)}
+          outputs:
+            batch_report:
+              type: string
+              children: null
+            result_json:
+              type: string
+              children: null
+        position: {x: 2140, y: 300}
+        positionAbsolute: {x: 2140, y: 300}
+        sourcePosition: right
+        targetPosition: left
+        width: 244
+        height: 110
+
+      # ---------- 10. 结束节点 ----------
+      - id: end
+        type: custom
+        data:
+          type: end
+          title: "结束"
+          outputs:
+            - variable: batch_report
+              value_selector: [code_aggregate, batch_report]
+              value_type: string
+            - variable: result_json
+              value_selector: [code_aggregate, result_json]
+              value_type: string
+        position: {x: 2440, y: 300}
+        positionAbsolute: {x: 2440, y: 300}
+        sourcePosition: right
+        targetPosition: left
+        width: 244
+        height: 100
+
+    edges:
+      - id: start-source-llm_search-target
+        source: start
+        sourceHandle: source
+        target: llm_search
+        targetHandle: target
+        type: custom
+        data: {sourceType: start, targetType: llm, isInIteration: false, isInLoop: false}
+      - id: llm_search-source-llm_screen-target
+        source: llm_search
+        sourceHandle: source
+        target: llm_screen
+        targetHandle: target
+        type: custom
+        data: {sourceType: llm, targetType: llm, isInIteration: false, isInLoop: false}
+      - id: llm_screen-source-code_validate-target
+        source: llm_screen
+        sourceHandle: source
+        target: code_validate
+        targetHandle: target
+        type: custom
+        data: {sourceType: llm, targetType: code, isInIteration: false, isInLoop: false}
+      - id: code_validate-source-validate_gate-target
+        source: code_validate
+        sourceHandle: source
+        target: validate_gate
+        targetHandle: target
+        type: custom
+        data: {sourceType: code, targetType: if-else, isInIteration: false, isInLoop: false}
+      - id: validate_gate-case_valid-llm_greeting-target
+        source: validate_gate
+        sourceHandle: case_valid
+        target: llm_greeting
+        targetHandle: target
+        type: custom
+        data: {sourceType: if-else, targetType: llm, isInIteration: false, isInLoop: false}
+      - id: validate_gate-false-llm_retry-target
+        source: validate_gate
+        sourceHandle: "false"
+        target: llm_retry
+        targetHandle: target
+        type: custom
+        data: {sourceType: if-else, targetType: llm, isInIteration: false, isInLoop: false}
+      - id: llm_greeting-source-merge_branch-target
+        source: llm_greeting
+        sourceHandle: source
+        target: merge_branch
+        targetHandle: target
+        type: custom
+        data: {sourceType: llm, targetType: code, isInIteration: false, isInLoop: false}
+      - id: llm_retry-source-merge_branch-target
+        source: llm_retry
+        sourceHandle: source
+        target: merge_branch
+        targetHandle: target
+        type: custom
+        data: {sourceType: llm, targetType: code, isInIteration: false, isInLoop: false}
+      - id: merge_branch-source-code_aggregate-target
+        source: merge_branch
+        sourceHandle: source
+        target: code_aggregate
+        targetHandle: target
+        type: custom
+        data: {sourceType: code, targetType: code, isInIteration: false, isInLoop: false}
+      - id: code_aggregate-source-end-target
+        source: code_aggregate
+        sourceHandle: source
+        target: end
+        targetHandle: target
+        type: custom
+        data: {sourceType: code, targetType: end, isInIteration: false, isInLoop: false}
+    viewport: {x: 0, y: 0, zoom: 0.5}

@@ -1,0 +1,92 @@
+/* AI 筛选结果面板（叠加在页面上，只读展示） */
+#ai-screening-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 380px;
+  max-height: 100vh;
+  background: #ffffff;
+  border-left: 1px solid #d9d9d9;
+  box-shadow: -4px 0 16px rgba(0, 0, 0, 0.12);
+  display: flex;
+  flex-direction: column;
+  z-index: 2147483647;
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 13px;
+  color: #222;
+}
+#ai-screening-panel .asp-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid #eee;
+  background: #00b285;
+  color: #fff;
+}
+#ai-screening-panel .asp-title { font-weight: 600; }
+#ai-screening-panel .asp-mode {
+  margin-left: auto;
+  font-size: 11px;
+  background: rgba(255, 255, 255, 0.25);
+  border-radius: 10px;
+  padding: 2px 8px;
+}
+#ai-screening-panel .asp-close {
+  background: none;
+  border: none;
+  color: #fff;
+  font-size: 18px;
+  cursor: pointer;
+  line-height: 1;
+}
+#ai-screening-panel .asp-body { flex: 1; overflow-y: auto; padding: 12px 14px; }
+#ai-screening-panel .asp-footer {
+  padding: 8px 14px;
+  border-top: 1px solid #eee;
+  font-size: 11px;
+  color: #999;
+  background: #fafafa;
+}
+#ai-screening-panel .asp-loading { text-align: center; padding: 48px 8px; color: #555; }
+#ai-screening-panel .asp-spinner {
+  width: 28px; height: 28px;
+  margin: 0 auto 12px;
+  border: 3px solid #e0e0e0;
+  border-top-color: #00b285;
+  border-radius: 50%;
+  animation: asp-spin 0.9s linear infinite;
+}
+@keyframes asp-spin { to { transform: rotate(360deg); } }
+#ai-screening-panel .asp-sub { margin-top: 6px; font-size: 11px; color: #999; }
+#ai-screening-panel .asp-error { color: #c0392b; line-height: 1.6; word-break: break-all; }
+#ai-screening-panel .asp-summary {
+  background: #eef7f5; color: #00876b;
+  border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; font-weight: 500;
+}
+#ai-screening-panel .asp-card { border: 1px solid #e5e5e5; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
+#ai-screening-panel .asp-row1 { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+#ai-screening-panel .asp-rank { color: #999; font-size: 12px; }
+#ai-screening-panel .asp-name { font-weight: 600; font-size: 14px; }
+#ai-screening-panel .asp-score { margin-left: auto; color: #555; }
+#ai-screening-panel .asp-badge { font-size: 11px; border-radius: 10px; padding: 2px 8px; }
+#ai-screening-panel .asp-badge-rec { background: #e8f7ee; color: #1a9d5c; }
+#ai-screening-panel .asp-badge-pend { background: #fff4e0; color: #c07b00; }
+#ai-screening-panel .asp-badge-rej { background: #f0f0f0; color: #888; }
+#ai-screening-panel .asp-meta { color: #888; font-size: 12px; margin-bottom: 6px; }
+#ai-screening-panel .asp-block { margin-top: 8px; line-height: 1.6; }
+#ai-screening-panel .asp-block b { display: block; font-size: 12px; color: #00876b; margin-bottom: 2px; }
+#ai-screening-panel .asp-text { background: #f7f9f8; border: 1px solid #e8eceb; border-radius: 6px; padding: 8px; margin-bottom: 6px; white-space: pre-wrap; }
+#ai-screening-panel .asp-btn {
+  display: block; width: 100%;
+  background: #00b285; color: #fff;
+  border: none; border-radius: 6px;
+  padding: 8px; cursor: pointer; font-size: 13px;
+}
+#ai-screening-panel .asp-btn-s {
+  background: #eef7f5; color: #00876b;
+  border: 1px solid #cfe7e0; border-radius: 4px;
+  padding: 3px 10px; cursor: pointer; font-size: 12px;
+}
+#ai-screening-panel .asp-action { margin-top: 8px; font-size: 12px; color: #999; }
+#ai-screening-panel .asp-note { font-size: 11px; color: #999; margin-top: 4px; }

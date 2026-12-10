@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>演示直聘 · 推荐牛人（演示沙盒页面）</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f5f6f8; color: #222; }
+  .banner { background: #fff7e0; border-bottom: 1px solid #f0d890; color: #8a6d00; font-size: 13px; padding: 8px 24px; text-align: center; }
+  .banner b { color: #b8860b; }
+  .topbar { background: #fff; border-bottom: 1px solid #e5e5e5; padding: 12px 24px; display: flex; align-items: center; gap: 16px; }
+  .logo { font-size: 18px; font-weight: 600; color: #00b285; }
+  .logo span { color: #999; font-size: 13px; font-weight: 400; margin-left: 8px; }
+  .jd-box { max-width: 960px; margin: 16px auto 0; background: #fff; border: 1px solid #e5e5e5; border-radius: 8px; padding: 16px 20px; }
+  .jd-box h2 { font-size: 16px; color: #00b285; margin-bottom: 8px; }
+  .jd-box .jd-meta { font-size: 13px; color: #666; margin-bottom: 10px; }
+  .jd-box .jd-meta em { font-style: normal; color: #ff6633; margin-right: 12px; }
+  .jd-box details { font-size: 13px; color: #444; line-height: 1.7; }
+  .jd-box summary { cursor: pointer; color: #00b285; }
+  .jd-box ul { padding-left: 18px; }
+  .list-header { max-width: 960px; margin: 16px auto 8px; display: flex; justify-content: space-between; align-items: baseline; }
+  .list-header h3 { font-size: 15px; }
+  .list-header span { font-size: 12px; color: #999; }
+  .list { max-width: 960px; margin: 0 auto 40px; }
+  .candidate-card { background: #fff; border: 1px solid #e5e5e5; border-radius: 8px; padding: 16px 20px; margin-bottom: 12px; display: flex; justify-content: space-between; gap: 16px; }
+  .c-info { flex: 1; min-width: 0; }
+  .c-top { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+  .c-name { font-size: 16px; font-weight: 600; }
+  .c-brief { font-size: 13px; color: #888; }
+  .c-lines { font-size: 13px; color: #444; line-height: 1.7; }
+  .c-tags { margin-top: 8px; }
+  .c-tag { display: inline-block; background: #eef7f5; color: #00876b; font-size: 12px; border-radius: 4px; padding: 2px 8px; margin-right: 6px; }
+  .c-side { text-align: right; flex-shrink: 0; }
+  .c-salary { color: #ff6633; font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+  .raw-profile { display: none; white-space: pre-wrap; }
+  .footer { text-align: center; font-size: 12px; color: #aaa; padding-bottom: 32px; }
+</style>
+</head>
+<body>
+<div class="banner"><b>演示沙盒页面</b> —— 本页面为模拟界面，非真实招聘平台；候选人信息均为虚构，仅用于展示"只读插件 + 工作流"的配合效果。</div>
+<div class="topbar">
+  <div class="logo">演示直聘<span>模拟界面 · 推荐牛人</span></div>
+</div>
+
+<div class="jd-box">
+  <h2>跨境电商运营专员（亚马逊方向）</h2>
+  <div class="jd-meta"><em>15-22K</em>佛山 · 全职 · 大专及以上 · 1-3 年经验</div>
+  <details>
+    <summary>岗位详情 / 筛选标准（演示用假设 JD，正式合作替换为真实 JD，工作流零改动）</summary>
+    <p><b>岗位职责</b></p>
+    <ul>
+      <li>负责亚马逊店铺日常运营：Listing 优化、关键词监控、库存协同</li>
+      <li>广告投放与数据监控，输出周报</li>
+      <li>竞品与市场调研</li>
+    </ul>
+    <p><b>任职要求（硬性条件）</b></p>
+    <ul>
+      <li>大专及以上学历</li>
+      <li>1-3 年跨境电商平台运营经验（亚马逊优先）</li>
+      <li>英语读写能力（CET-4 及以上）</li>
+      <li>熟练使用 Excel 做数据分析</li>
+    </ul>
+    <p><b>加分项</b>：有月销 $3万+ 链接打造经验；熟悉 Helium 10 / 卖家精灵；小语种能力</p>
+  </details>
+</div>
+
+<div class="list-header">
+  <h3>今日推荐牛人</h3>
+  <span>共 5 人 · 插件将读取下方全部候选人卡片</span>
+</div>
+
+<div class="list">
+
+  <div class="candidate-card" data-role="candidate-card" data-name="张晓雯" data-expected="18-22K">
+    <div class="c-info">
+      <div class="c-top"><span class="c-name">张晓雯</span><span class="c-brief">女 · 28岁 · 本科（广东财经大学 · 市场营销）· 现居深圳</span></div>
+      <div class="c-lines">
+        2021-2023 深圳某跨境公司 亚马逊运营专员（2年）<br>
+        独立负责 3 个家居类目链接，2023 年打造季节性爆品，单链接月销售额峰值 $4.2 万；自然排名进类目 Top 50；广告 ACOS 从 35% 优化至 22%
+      </div>
+      <div class="c-tags"><span class="c-tag">英语CET-6</span><span class="c-tag">Helium 10</span><span class="c-tag">卖家精灵</span><span class="c-tag">Excel数据透视</span></div>
+      <div class="raw-profile">候选人：张晓雯，女，28岁
+学历：本科（广东财经大学 · 市场营销）
+工作经历：2021-2023 深圳某跨境公司 亚马逊运营专员（2年）
+- 独立负责 3 个家居类目链接，2023 年打造季节性爆品，单链接月销售额峰值 $4.2 万
+- 主推链接自然排名进入类目 Top 50
+- 广告 ACOS 从 35% 优化至 22%
+技能：英语 CET-6、Excel（数据透视表/函数）、Helium 10、卖家精灵、基础 Photoshop
+其他：期望薪资 18-22K，现居深圳，可考虑佛山</div>
+    </div>
+    <div class="c-side"><div class="c-salary">18-22K</div></div>
+  </div>
+
+  <div class="candidate-card" data-role="candidate-card" data-name="陈志豪" data-expected="12-15K">
+    <div class="c-info">
+      <div class="c-top"><span class="c-name">陈志豪</span><span class="c-brief">男 · 30岁 · 大专（电子商务）· 现居佛山</span></div>
+      <div class="c-lines">
+        2020-2023 广州某贸易公司 跨境电商运营（3年，亚马逊+独立站）<br>
+        负责店铺日常运营与广告投放，管理 5 个 SKU 的亚马逊店铺；熟悉 FBA 发货与库存周转；广告以手动投放为主，缺乏系统数据化优化方法
+      </div>
+      <div class="c-tags"><span class="c-tag">英语CET-4</span><span class="c-tag">亚马逊后台</span><span class="c-tag">Shopify基础</span><span class="c-tag">Excel基础</span></div>
+      <div class="raw-profile">候选人：陈志豪，男，30岁
+学历：大专（电子商务）
+工作经历：2020-2023 广州某贸易公司 跨境电商运营（3年，亚马逊+独立站）
+- 负责店铺日常运营与广告投放，管理 5 个 SKU 的亚马逊店铺
+- 熟悉 FBA 发货流程与库存周转管理
+- 广告投放以手动广告为主，缺乏系统的数据化优化方法
+技能：英语 CET-4、亚马逊后台操作、Shopify 基础、Excel 基础
+其他：期望薪资 12-15K，现居佛山</div>
+    </div>
+    <div class="c-side"><div class="c-salary">12-15K</div></div>
+  </div>
+
+  <div class="candidate-card" data-role="candidate-card" data-name="林嘉怡" data-expected="7-9K">
+    <div class="c-info">
+      <div class="c-top"><span class="c-name">林嘉怡</span><span class="c-brief">女 · 23岁 · 本科（2025届应届 · 国际经济与贸易）</span></div>
+      <div class="c-lines">
+        2024.6-2024.12 某跨境电商公司运营部实习生（6个月，Shopee 东南亚站点）<br>
+        协助上架与 listing 翻译，参与 2 次平台活动报名；实习期间自学亚马逊后台操作课程
+      </div>
+      <div class="c-tags"><span class="c-tag">英语CET-6</span><span class="c-tag">Shopee后台</span><span class="c-tag">泰语日常会话</span></div>
+      <div class="raw-profile">候选人：林嘉怡，女，23岁
+学历：本科（2025 届应届 · 国际经济与贸易）
+工作经历：2024.6-2024.12 某跨境电商公司运营部实习生（6个月，Shopee 东南亚站点）
+- 协助上架与listing翻译，参与 2 次平台活动报名
+- 实习期间自学亚马逊后台操作课程
+技能：英语 CET-6、Shopee 后台基础、小语种（泰语）日常会话
+其他：期望薪资 7-9K，求职意愿强</div>
+    </div>
+    <div class="c-side"><div class="c-salary">7-9K</div></div>
+  </div>
+
+  <div class="candidate-card" data-role="candidate-card" data-name="王鹏" data-expected="10-12K">
+    <div class="c-info">
+      <div class="c-top"><span class="c-name">王鹏</span><span class="c-brief">男 · 32岁 · 本科（工商管理）· 现居佛山</span></div>
+      <div class="c-lines">
+        2019-2023 佛山某电商公司 国内运营（4年，淘宝/天猫）<br>
+        负责天猫旗舰店日常运营与付费推广（直通车/引力魔方），年度店铺 GMV 约 800 万；无跨境电商经验，希望转入跨境方向
+      </div>
+      <div class="c-tags"><span class="c-tag">直通车投放</span><span class="c-tag">生意参谋</span><span class="c-tag">Photoshop</span></div>
+      <div class="raw-profile">候选人：王鹏，男，32岁
+学历：本科（工商管理）
+工作经历：2019-2023 佛山某电商公司 国内运营（4年，淘宝/天猫）
+- 负责天猫旗舰店日常运营与付费推广（直通车/引力魔方）
+- 年度店铺 GMV 约 800 万
+- 无跨境电商经验，因公司业务收缩希望转入跨境方向
+技能：直通车投放、生意参谋数据分析、Photoshop、普通话英语能力一般（无等级证书）
+其他：期望薪资 10-12K</div>
+    </div>
+    <div class="c-side"><div class="c-salary">10-12K</div></div>
+  </div>
+
+  <div class="candidate-card" data-role="candidate-card" data-name="孙梦洁" data-expected="15-18K">
+    <div class="c-info">
+      <div class="c-top"><span class="c-name">孙梦洁</span><span class="c-brief">女 · 26岁 · 本科（英语专业）</span></div>
+      <div class="c-lines">
+        2022-2023 某跨境公司 亚马逊客服（1年）<br>
+        处理买家邮件、退换货与差评沟通，熟悉亚马逊后台各功能入口；无运营决策经验（未独立负责链接），希望转运营岗
+      </div>
+      <div class="c-tags"><span class="c-tag">英语专八</span><span class="c-tag">亚马逊后台</span></div>
+      <div class="raw-profile">候选人：孙梦洁，女，26岁
+学历：本科（英语专业）
+工作经历：2022-2023 某跨境公司 亚马逊客服（1年）
+- 处理买家邮件、退换货与差评沟通，熟悉亚马逊后台各功能入口
+- 无运营决策经验（未独立负责链接），希望转运营岗
+技能：英语专业八级、亚马逊后台操作熟练
+其他：期望薪资 15-18K（按运营岗期望）</div>
+    </div>
+    <div class="c-side"><div class="c-salary">15-18K</div></div>
+  </div>
+
+</div>
+
+<div class="footer">演示沙盒页面 · 候选人信息为虚构 · 插件在此页面为只读模式（提取文本，不点击、不发送）</div>
+</body>
+</html>

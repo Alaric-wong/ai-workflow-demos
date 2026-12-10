@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "简历筛选只读助手（演示版）",
+  "version": "0.1.0",
+  "description": "只读演示插件：读取当前页面上的候选人卡片，后台调用 Dify 工作流，把排序结果与打招呼话术叠加显示在页面上。不点击、不发送、不操作任何账号。",
+  "permissions": ["storage"],
+  "host_permissions": ["https://api.dify.ai/*"],
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>", "file:///*/*"],
+      "js": ["content.js"],
+      "css": ["overlay.css"]
+    }
+  ]
+}

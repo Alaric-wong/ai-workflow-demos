@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { width: 320px; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 13px; color: #222; padding: 14px; }
+  h1 { font-size: 15px; margin-bottom: 2px; color: #00b285; }
+  .sub { font-size: 11px; color: #999; margin-bottom: 12px; }
+  label { display: block; font-weight: 500; margin: 10px 0 4px; }
+  .hint { font-size: 11px; color: #999; margin-top: 2px; }
+  input, textarea, select {
+    width: 100%; border: 1px solid #ddd; border-radius: 6px;
+    padding: 7px 8px; font-size: 12px; font-family: inherit;
+  }
+  textarea { height: 96px; resize: vertical; line-height: 1.5; }
+  button {
+    width: 100%; margin-top: 14px;
+    background: #00b285; color: #fff;
+    border: none; border-radius: 6px;
+    padding: 9px; font-size: 14px; font-weight: 500; cursor: pointer;
+  }
+  button.ghost { background: #eef7f5; color: #00876b; border: 1px solid #cfe7e0; font-weight: 400; }
+  #status { margin-top: 10px; font-size: 12px; color: #1a9d5c; text-align: center; min-height: 16px; }
+  .note { margin-top: 10px; font-size: 11px; color: #999; line-height: 1.6; border-top: 1px dashed #e5e5e5; padding-top: 8px; }
+</style>
+</head>
+<body>
+  <h1>简历筛选只读助手</h1>
+  <div class="sub">演示版 · 不点击、不发送、不操作任何账号</div>
+
+  <label>运行模式</label>
+  <select id="mode">
+    <option value="auto">智能模式（调 Dify 工作流，失败可切离线）</option>
+    <option value="offline">离线模式（预置演示结果，不调 API）</option>
+  </select>
+
+  <label>Dify API 密钥</label>
+  <input type="password" id="apiKey" placeholder="app- 开头的密钥，见 Dify 应用内 API 按钮">
+  <div class="hint">智能模式必填；密钥只存在本机浏览器里</div>
+
+  <label>岗位 JD（筛选标准）</label>
+  <textarea id="jdText" placeholder="粘贴岗位 JD 全文，随批次一起发给工作流"></textarea>
+  <div class="hint">已预填演示 JD，正式使用替换为真实 JD，工作流零改动</div>
+
+  <button id="runBtn">在当前页面开始筛选</button>
+  <button id="saveBtn" class="ghost">保存设置</button>
+  <div id="status"></div>
+
+  <div class="note">
+    用法：打开招聘平台页面（或演示沙盒页面）→ 点"在当前页面开始筛选"→ 结果叠加显示在页面右侧。只读取页面文本，不点击、不发送。
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
